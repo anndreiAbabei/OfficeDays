@@ -3,6 +3,7 @@
   import { untrack } from 'svelte';
   import { onMount } from 'svelte';
   import { errorMessage } from '$lib/api';
+  import { onPageRefresh } from '$lib/pageRefresh';
   import { useDataSource } from './dataSource';
   import { displayDate, isoDate, periodQuery } from '$lib/dates';
   import type { Vacation, Period } from '$lib/types';
@@ -20,21 +21,28 @@
   let busy = $state(false); 
   let error = $state(''); 
   let message = $state('');
+  let generation = 0;
   
   async function load(): Promise<void> {
+    const current = ++generation;
     loading = true; 
     error = '';
     
     try { 
-      items = await request<Vacation[]>(`/api/vacations?${periodQuery(period)}`);
+      const result = await request<Vacation[]>(`/api/vacations?${periodQuery(period)}`);
+      if (current === generation) items = result;
     } catch (failure) { 
-      error = errorMessage(failure); 
+      if (current === generation) error = errorMessage(failure);
     } finally { 
-      loading = false; 
+      if (current === generation) loading = false;
     }
   }
   
-  onMount(() => { void load(); });
+  onMount((): (() => void) => {
+    void load();
+    return (): void => { generation++; };
+  });
+  onPageRefresh(load);
   
   function edit(item: Vacation): void {
     editingId = item.id;

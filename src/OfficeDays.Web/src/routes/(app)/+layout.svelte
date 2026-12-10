@@ -1,16 +1,26 @@
 <script lang="ts">
   import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { user, sessionReady, signedOut } from '$lib/session';
-  import { mutate, errorMessage } from '$lib/api';
+  import { createSessionUpdater, user, sessionReady, signedOut } from '$lib/session';
+  import { mutate, request, errorMessage } from '$lib/api';
+  import { providePageRefresh } from '$lib/pageRefresh';
+  import PullToRefresh from '$lib/components/PullToRefresh.svelte';
   import { readGuestData } from '$lib/features/guest/storage';
   import Feedback from '$lib/components/Feedback.svelte';
   import type { Snippet } from 'svelte';
+  import type { User } from '$lib/types';
   
   let { children }: { children: Snippet } = $props();
   let wasSignedIn = false;
   let busy = $state(false);
   let error = $state('');
+  const refreshData = providePageRefresh(async (): Promise<void> => { window.location.reload(); });
+
+  async function refreshPage(): Promise<void> {
+    const updateSession = createSessionUpdater();
+    updateSession(await request<User>('/api/auth/me'));
+    await refreshData();
+  }
   
   const automationCurrent = $derived(page.url.pathname === '/automation' ? 'page'
     : page.url.pathname.startsWith('/automation/') ? 'location' : undefined);
@@ -72,6 +82,7 @@
 
 <svelte:window onpointerdown={dismissMore} onkeydown={escapeMore} />
 {#if $user}
+  <PullToRefresh onrefresh={refreshPage}>
   <header class="topbar">
     <div>
       <a href="/" class="eyebrow">Office Days Tracker</a>
@@ -102,6 +113,7 @@
       <Feedback {error} />{@render children()}
     </div>
   </div>
+  </PullToRefresh>
 {:else if $sessionReady && page.url.pathname === '/'}
   <section class="card">
     <h1>Office Days</h1>

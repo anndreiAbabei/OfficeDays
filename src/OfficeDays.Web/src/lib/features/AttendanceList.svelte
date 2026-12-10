@@ -3,6 +3,7 @@
   import { untrack } from 'svelte';
   import { onMount } from 'svelte';
   import { errorMessage } from '$lib/api';
+  import { onPageRefresh } from '$lib/pageRefresh';
   import { useDataSource } from './dataSource';
   import { displayDate, isoDate, localDate, periodQuery } from '$lib/dates';
   import type { Attendance, Period } from '$lib/types';
@@ -14,23 +15,30 @@
   const maxDate = isoDate(today.year, today.month, today.day);
   let date = $state(untrack(() => period.year === today.year && period.month === today.month ? maxDate : isoDate(period.year, period.month)));
   let items = $state<Attendance[]>([]); let loading = $state(true); let busy = $state(false); let error = $state(''); let message = $state('');
+  let generation = 0;
   
   async function load(): Promise<void> {
+    const current = ++generation;
     loading = true; 
     error = '';
     
     try { 
-      items = await request<Attendance[]>(`/api/attendance?${periodQuery(period)}`); 
+      const result = await request<Attendance[]>(`/api/attendance?${periodQuery(period)}`);
+      if (current === generation) items = result;
     }
     catch (failure) { 
-      error = errorMessage(failure); 
+      if (current === generation) error = errorMessage(failure);
     }
     finally { 
-      loading = false; 
+      if (current === generation) loading = false;
     }
   }
   
-  onMount(() => { void load(); });
+  onMount((): (() => void) => {
+    void load();
+    return (): void => { generation++; };
+  });
+  onPageRefresh(load);
   
   async function change(method: string, value: string) : Promise<void> {
     busy = true; 

@@ -309,6 +309,17 @@ dotnet test --project tests/OfficeDays.IntegrationTests
 
 For browser tests and their build prerequisites, see [the browser test guide](tests/OfficeDays.E2ETests/README.md).
 
+### Refreshing in home-screen mode
+
+When opened as a standalone/home-screen app, signed-in pages offer **Refresh data**
+and pull-to-refresh: scroll to the top, pull down until **Release to refresh** appears,
+then release. The dashboard reloads its summary, planning calendar, office days, and
+vacations while keeping the selected month and entered form values. Other signed-in
+pages reload the current URL, so save any edits first. Loading and connection errors
+remain visible with retry controls. Normal browser tabs keep their usual scrolling
+and refresh behavior. Account refresh requires a connection; the existing guest
+offline support and service-worker cache are unchanged.
+
 ### Guest mode
 
 Choose **Continue as guest** to track attendance without an account. Setup asks for

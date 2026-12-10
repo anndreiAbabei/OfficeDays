@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import { errorMessage } from '$lib/api';
+  import { onPageRefresh } from '$lib/pageRefresh';
   import { useDataSource } from './dataSource';
   import { displayDate, isoDate, localDate, periodQuery } from '$lib/dates';
   import type { Period, PlanningDay, PlanningMonth, TeamDay } from '$lib/types';
@@ -53,6 +54,7 @@
     revision;
     untrack(() => { void load(); });
   });
+  onPageRefresh(load);
 
   onMount(() => {
     const timer = setInterval(() => {
