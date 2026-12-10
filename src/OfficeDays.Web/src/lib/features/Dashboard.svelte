@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { errorMessage } from '$lib/api';
+  import { onPageRefresh } from '$lib/pageRefresh';
   import { useDataSource } from './dataSource';
   import { periodQuery } from '$lib/dates';
   import type { Period, TeamDay } from '$lib/types';
@@ -43,6 +44,10 @@
     }
   }
   onMount(() => { void refreshSummary(); });
+  onPageRefresh(async (): Promise<void> => {
+    plannedCount = null;
+    await refreshSummary();
+  });
 </script>
 <StatusSummary {status} {loading} {plannedCount} />
 <Feedback {error} />
